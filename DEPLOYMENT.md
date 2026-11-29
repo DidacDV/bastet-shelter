@@ -19,6 +19,16 @@ Runs the backend against PostgreSQL 16, the same engine as production, so Postgr
   ```
   `DATABASE_URL` and `TEST_DATABASE_URL` in that file are ignored by Docker: `docker-compose.yml` points them at the `db` container.
 
+### Quick start (Windows PowerShell)
+
+```powershell
+./scripts/dev.ps1          # database + backend + local Grafana, waits until healthy
+./scripts/dev.ps1 -Seed    # same, then loads the demo data
+./scripts/dev.ps1 down     # stop (keeps data)
+```
+
+Also `./scripts/dev.ps1 logs`, `./scripts/dev.ps1 ps` and `-NoTelemetry`. It works from any folder.
+
 ### Commands (from the repo root)
 
 | Task | Command |

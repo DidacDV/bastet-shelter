@@ -57,6 +57,12 @@ Logs and traces leave our infrastructure, so they must never contain secrets or 
 
 Start the normal stack plus the telemetry container:
 
+```powershell
+./scripts/dev.ps1
+```
+
+That wraps the plain Compose command, which also works outside PowerShell:
+
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.telemetry.yml up -d --build
 ```

@@ -30,6 +30,7 @@ Runs the backend against PostgreSQL 16, the same engine as production, so Postgr
 | Open a SQL shell | `docker compose exec db psql -U bastet -d bastet` |
 | Stop (keeps data) | `docker compose down` |
 | Stop and wipe the database | `docker compose down -v` |
+| Start with local telemetry (Grafana at `http://localhost:3000`) | `docker compose -f docker-compose.yml -f docker-compose.telemetry.yml up -d --build` — see [TELEMETRY.md](TELEMETRY.md) |
 
 The API is at `http://localhost:8000` (Swagger at `/docs`), and Postgres is exposed on `localhost:5432` (user/password/db `bastet`). If those ports are taken, set `BACKEND_PORT` or `DB_PORT` before `docker compose up`.
 
@@ -172,6 +173,9 @@ Go to Render → your web service → **Environment** tab and add:
 | `MAIL_SERVER` | SMTP server (e.g. smtp.gmail.com) |
 | `FRONTEND_URL` | Public URL of the adoptant web app (e.g. `https://your-site.netlify.app`). Used in email links. Defaults to `http://localhost:5173` locally. |
 | `PORTAL_BASE_URL` | Base URL of the adoption portal. Defaults to `http://localhost:5173`. |
+| `ENVIRONMENT` | `production` on Render (set in `render.yaml`), `local` by default. Tags telemetry. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Optional. Grafana Cloud OTLP endpoint; telemetry is off when empty. See [TELEMETRY.md](TELEMETRY.md). |
+| `OTEL_EXPORTER_OTLP_HEADERS` | Optional. Grafana Cloud auth header (`Authorization=Basic%20...`). |
 
 `backend/.env.example` lists every variable with placeholder values.
 

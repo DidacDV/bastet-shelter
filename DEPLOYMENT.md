@@ -68,10 +68,19 @@ The schema is owned by **Alembic only**. The app no longer calls `Base.metadata.
 
 ## Branching Strategy
 
-- All development happens on `dev`
-- When ready to release, create a new branch from `dev`: `release-1`, `release-2`, etc.
+- All development happens on `dev`. Feature, cleanup and infra pull requests target `dev`.
+- When ready to release, create a new branch: `release/#01`, `release/#02`, etc.
 - Each new release branch merges the previous one first, then `dev` on top
 - Render is pointed at the current release branch
+- Hotfixes go on the current release branch (so Render picks them up), and the release reaches `main` through a pull request
+- **After every merge into `main`, merge `main` back into `dev`** with a "Merge branch 'main' into dev" pull request. Otherwise release hotfixes never reach `dev` and the branches drift apart.
+  - Release branches point the apps at production (`mobile/lib/core/config.dart`, `web/src/core/config.ts`). Keep `dev`'s local URLs (`http://10.0.2.2:8000`, `http://localhost:8000`) when merging back:
+    ```bash
+    git switch -c chore/syncMainIntoDev origin/dev
+    git merge --no-ff --no-commit origin/main
+    git checkout origin/dev -- mobile/lib/core/config.dart web/src/core/config.ts
+    git commit -m "Merge branch 'main' into dev"
+    ```
 
 ---
 
@@ -93,7 +102,7 @@ The schema is owned by **Alembic only**. The app no longer calls `Base.metadata.
    - **Runtime**: Python
    - **Build Command**: `pip install -r requirements.txt`
    - **Start Command**: `bash scripts/render_start.sh` (applies migrations, then starts Uvicorn)
-   - **Branch**: your current release branch (e.g. `release-2`)
+   - **Branch**: your current release branch (e.g. `release/#06`)
 4. Click **Create Web Service**
 
 ### On every new release
@@ -254,3 +263,4 @@ adb install build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 - [ ] If models changed: make sure an Alembic migration is included (CI's `alembic check` enforces this); it is applied automatically on deploy
 - [ ] Verify `/` and `/docs` are responding after deploy
 - [ ] Build new APK with `flutter build apk --split-per-abi`
+- [ ] After the release pull request is merged into `main`, merge `main` back into `dev` (see Branching Strategy)

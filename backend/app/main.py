@@ -12,7 +12,9 @@ from starlette.responses import JSONResponse
 from app.admin.admin_views import ShelterAdmin, RefugeAdmin, LoginAdmin, UserAdmin, ShelterMemberAdmin, AnimalAdmin, \
     ProvinceAdmin, TraitAdmin
 from app.admin.admin_auth import authentication_backend
+from app.core.config import settings
 from app.core.exceptions import NotFoundError, BusinessLogicError, AuthorizationError
+from app.core.telemetry import setup_telemetry
 
 from app.database import engine, SessionLocal
 from fastapi.middleware.cors import CORSMiddleware
@@ -50,10 +52,16 @@ async def lifespan(app: FastAPI):
     scheduler.add_job(reset_treatments, "interval", hours=1)
     scheduler.start()
 
+    logger.info("Bastet backend started | environment=%s", settings.ENVIRONMENT)
     yield
 
 logging.basicConfig(level=logging.INFO)
+# httpx logs full request URLs at INFO, and the geo API key travels in the query string.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logger = logging.getLogger("app")
+
 app = FastAPI(title="Bastet-Shelter", lifespan=lifespan)
+setup_telemetry(app, engine)
 
 @app.exception_handler(NotFoundError)
 async def not_found_handler(request: Request, exc: NotFoundError):

@@ -100,10 +100,11 @@ The schema is owned by **Alembic only**. The app no longer calls `Base.metadata.
    - **Name**: `bastet-backend`
    - **Region**: same region as your database (important)
    - **Root Directory**: `backend`
-   - **Runtime**: Python
-   - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `bash scripts/render_start.sh` (applies migrations, then starts Uvicorn)
-   - **Branch**: your current release branch (e.g. `release/#06`)
+   - **Runtime**: Docker
+   - **Dockerfile Path**: `./Dockerfile`
+   - **Docker Command**: leave empty. The image runs `scripts/render_start.sh`, which applies migrations and then starts Uvicorn on Render's `PORT`.
+   - **Health Check Path**: `/`
+   - **Branch**: your current release branch (e.g. `release/#07`)
 4. Click **Create Web Service**
 
 ### On every new release

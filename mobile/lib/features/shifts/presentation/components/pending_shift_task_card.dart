@@ -59,10 +59,7 @@ class PendingShiftTaskCard extends StatelessWidget {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            shiftTask.task.description,
-            style: taskTextStyle(tt.bodySmall),
-          ),
+          Text(shiftTask.task.description, style: taskTextStyle(tt.bodySmall)),
           if (showParticipantName && shiftTask.participant != null) ...[
             const SizedBox(height: 4),
             Text(

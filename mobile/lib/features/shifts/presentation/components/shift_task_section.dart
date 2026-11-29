@@ -180,10 +180,7 @@ class _ShiftTaskItem extends ConsumerWidget {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            shiftTask.task.description,
-            style: tt.bodySmall,
-          ),
+          Text(shiftTask.task.description, style: tt.bodySmall),
           if (shiftTask.participant != null) ...[
             const SizedBox(height: 4),
             Text(

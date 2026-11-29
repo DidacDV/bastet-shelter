@@ -40,15 +40,15 @@ class EditableField extends StatelessWidget {
 
     final textStyle = isTitle
         ? tt.headlineMedium?.copyWith(
-      fontWeight: FontWeight.bold,
-      color: AppColors.textPrimary,
-      fontSize: customFontSize,
-    )
+            fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
+            fontSize: customFontSize,
+          )
         : tt.bodyLarge?.copyWith(
-      fontWeight: FontWeight.w600,
-      color: AppColors.textPrimary,
-      fontSize: customFontSize,
-    );
+            fontWeight: FontWeight.w600,
+            color: AppColors.textPrimary,
+            fontSize: customFontSize,
+          );
 
     final valueText = Text(
       value,
@@ -89,12 +89,12 @@ class EditableField extends StatelessWidget {
               wrapText
                   ? valueText
                   : FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: alignment == CrossAxisAlignment.center
-                    ? Alignment.center
-                    : Alignment.centerLeft,
-                child: valueText,
-              ),
+                      fit: BoxFit.scaleDown,
+                      alignment: alignment == CrossAxisAlignment.center
+                          ? Alignment.center
+                          : Alignment.centerLeft,
+                      child: valueText,
+                    ),
             ],
           ),
         ),

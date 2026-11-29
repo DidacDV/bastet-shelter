@@ -117,6 +117,7 @@ class _ShiftsScreenState extends ConsumerState<ShiftsScreen> {
               : null,
 
           body: AppTabLayout(
+            key: ValueKey(_currentTabIndex), //to force rerender on date change
             initialIndex: _currentTabIndex,
             onTabChanged: (index) {
               setState(() {
@@ -133,6 +134,12 @@ class _ShiftsScreenState extends ConsumerState<ShiftsScreen> {
                     showArrows: true,
                     onWeekSelected: (newDate) {
                       setState(() => _weekStart = newDate);
+                    },
+                    onDaySelected: (pickedDay) {
+                      setState(() {
+                        _weekStart = _mondayOf(pickedDay);
+                        _currentTabIndex = pickedDay.weekday - 1;
+                      });
                     },
                   ),
                   const SizedBox(width: 8),

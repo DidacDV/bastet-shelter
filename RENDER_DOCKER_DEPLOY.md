@@ -19,6 +19,7 @@ Switch the Render web service `bastet-backend` from Render's native Python runti
 | Local stack | `docker-compose.yml` (repo root) | Postgres 16 + backend, plus `seed` and `test` helper services |
 | CI | `.github/workflows/backend-ci.yml` | Tests against Postgres, `alembic check`, and a `docker build` of `backend/` |
 | Docs | `DEPLOYMENT.md` | Release process, env var table, local Docker usage |
+| Telemetry | `backend/app/core/telemetry.py`, `TELEMETRY.md` | OpenTelemetry → Grafana Cloud free tier over OTLP/HTTP. Enabled only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. No extra Render service. |
 | Legacy | `backend/Procfile` | Not used by Render (it uses `render.yaml` / dashboard settings); runs Uvicorn without migrations |
 
 Render deploys from the **current release branch** (`release/#N`), not `main`. See "Branching Strategy" in `DEPLOYMENT.md`.
@@ -52,7 +53,9 @@ Python version: the image pins 3.12 (same as CI). The native Render runtime may 
 
 5. **Secrets.** Render passes service env vars to the Docker build as build args. The Dockerfile must never declare `ARG`s for secrets or bake them into layers. Today it references none; keep it that way.
 
-6. **Deploy on a release branch first.** Do the change on a new `release/#N` branch, point Render at it, deploy, and verify (see below) before merging to `main`.
+6. **Telemetry needs nothing extra.** Logs, traces and metrics go straight from the app to Grafana Cloud, so don't deploy a collector, OpenSearch or a logs database. The env vars (`ENVIRONMENT`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`) are already in `render.yaml` and keep working unchanged after the runtime switch. If they aren't set in Render yet, follow "Production setup" in `TELEMETRY.md`. The local-only `docker-compose.telemetry.yml` is not deployed.
+
+7. **Deploy on a release branch first.** Do the change on a new `release/#N` branch, point Render at it, deploy, and verify (see below) before merging to `main`.
 
 ## Verify locally before touching Render
 
@@ -75,6 +78,7 @@ Or use the full stack: `docker compose up -d --build` and check `http://localhos
 - [ ] `GET /docs` loads
 - [ ] Logging in from the web app and the mobile app works against the existing data (proves the same `bastet-db` is connected)
 - [ ] An image upload works (Cloudinary env vars present) and an email-triggering flow works (mail env vars present)
+- [ ] If telemetry is configured: deploy log shows `Telemetry enabled | endpoint=otlp-gateway-...`, and in Grafana Cloud `{service_name="bastet-backend", deployment_environment="production"}` shows `Bastet backend started` from the new deploy plus a `Login succeeded` after logging in
 - [ ] `DEPLOYMENT.md`: section 1 says Runtime **Docker** and no longer lists the build/start commands; release checklist updated
 - [ ] `backend/Procfile` deleted if nothing else uses it
 

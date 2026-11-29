@@ -1,3 +1,4 @@
+import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -14,6 +15,8 @@ from app.models.adoption.adoption_steps.magic_link_token import MagicLinkToken
 from app.repositories.adoption.adoptant_repo import AdoptantRepository
 from app.repositories.magic_link_repo import MagicLinkTokenRepository
 from app.schemas.adoption_schema.magic_link_schema import MagicLinkRequest, AdoptantTokenResponse
+
+logger = logging.getLogger(__name__)
 
 class AdoptantAuthService:
     def __init__(self, db: Session):
@@ -48,6 +51,7 @@ class AdoptantAuthService:
             body=magic_link_email(name=str(adoptant.name), magic_link_url=frontend_magic_link_url),
             background_tasks=background_tasks,
         )
+        logger.info("Magic link requested | adoptant_id=%s", adoptant.id)
 
         return {"message": "If the details are correct, a login link has been sent to your email."}
 
@@ -55,9 +59,11 @@ class AdoptantAuthService:
         magic_link = self.token_repo.get_by_token(self.db, token)
 
         if not magic_link:
+            logger.warning("Magic link rejected | reason=unknown_token")
             raise AuthorizationError("Invalid token")
 
         if magic_link.expires_at < datetime.now(timezone.utc).replace(tzinfo=None):
+            logger.warning("Magic link rejected | reason=expired adoptant_id=%s", magic_link.adoptant_id)
             raise AuthorizationError("Token has expired. Please request a new one.")
 
         jwt_payload = {
@@ -68,6 +74,7 @@ class AdoptantAuthService:
 
         session_duration = timedelta(days=30)
         access_token = create_access_token(data=jwt_payload, expires_delta=session_duration)
+        logger.info("Adoptant signed in via magic link | adoptant_id=%s", magic_link.adoptant.id)
 
         return AdoptantTokenResponse(
             access_token=access_token,

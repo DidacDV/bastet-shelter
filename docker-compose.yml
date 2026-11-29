@@ -49,6 +49,10 @@ services:
   test:
     <<: *backend
     profiles: ["tools"]
+    environment:
+      DATABASE_URL: postgresql+psycopg2://bastet:bastet@db:5432/bastet
+      TEST_DATABASE_URL: postgresql+psycopg2://bastet:bastet@db:5432/bastet_test
+      OTEL_EXPORTER_OTLP_ENDPOINT: ""
     command: ["pytest", "tests/", "-v", "--tb=short"]
 
 volumes:

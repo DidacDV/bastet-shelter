@@ -39,6 +39,12 @@ services:
         sync: false
       - key: FRONTEND_URL
         sync: false
+      - key: ENVIRONMENT
+        value: production
+      - key: OTEL_EXPORTER_OTLP_ENDPOINT
+        sync: false
+      - key: OTEL_EXPORTER_OTLP_HEADERS
+        sync: false
 
 databases:
   - name: bastet-db

@@ -53,9 +53,9 @@ class LoggingEmailSenderDecorator(EmailSender):
         subtype: MessageType = MessageType.html,
     ) -> None:
         logger.info(
-            "Queueing email | subject=%r recipients=%s",
+            "Queueing email | subject=%r recipient_count=%d",
             subject,
-            recipients,
+            len(recipients),
         )
         self._wrapped.send(
             subject=subject,

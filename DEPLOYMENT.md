@@ -30,6 +30,7 @@ Runs the backend against PostgreSQL 16, the same engine as production, so Postgr
 | Open a SQL shell | `docker compose exec db psql -U bastet -d bastet` |
 | Stop (keeps data) | `docker compose down` |
 | Stop and wipe the database | `docker compose down -v` |
+| Start with local telemetry (Grafana at `http://localhost:3000`) | `docker compose -f docker-compose.yml -f docker-compose.telemetry.yml up -d --build` — see [TELEMETRY.md](TELEMETRY.md) |
 
 The API is at `http://localhost:8000` (Swagger at `/docs`), and Postgres is exposed on `localhost:5432` (user/password/db `bastet`). If those ports are taken, set `BACKEND_PORT` or `DB_PORT` before `docker compose up`.
 
@@ -68,10 +69,19 @@ The schema is owned by **Alembic only**. The app no longer calls `Base.metadata.
 
 ## Branching Strategy
 
-- All development happens on `dev`
-- When ready to release, create a new branch from `dev`: `release-1`, `release-2`, etc.
+- All development happens on `dev`. Feature, cleanup and infra pull requests target `dev`.
+- When ready to release, create a new branch: `release/#01`, `release/#02`, etc.
 - Each new release branch merges the previous one first, then `dev` on top
 - Render is pointed at the current release branch
+- Hotfixes go on the current release branch (so Render picks them up), and the release reaches `main` through a pull request
+- **After every merge into `main`, merge `main` back into `dev`** with a "Merge branch 'main' into dev" pull request. Otherwise release hotfixes never reach `dev` and the branches drift apart.
+  - Release branches point the apps at production (`mobile/lib/core/config.dart`, `web/src/core/config.ts`). Keep `dev`'s local URLs (`http://10.0.2.2:8000`, `http://localhost:8000`) when merging back:
+    ```bash
+    git switch -c chore/syncMainIntoDev origin/dev
+    git merge --no-ff --no-commit origin/main
+    git checkout origin/dev -- mobile/lib/core/config.dart web/src/core/config.ts
+    git commit -m "Merge branch 'main' into dev"
+    ```
 
 ---
 
@@ -90,10 +100,11 @@ The schema is owned by **Alembic only**. The app no longer calls `Base.metadata.
    - **Name**: `bastet-backend`
    - **Region**: same region as your database (important)
    - **Root Directory**: `backend`
-   - **Runtime**: Python
-   - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `bash scripts/render_start.sh` (applies migrations, then starts Uvicorn)
-   - **Branch**: your current release branch (e.g. `release-2`)
+   - **Runtime**: Docker
+   - **Dockerfile Path**: `./Dockerfile`
+   - **Docker Command**: leave empty. The image runs `scripts/render_start.sh`, which applies migrations and then starts Uvicorn on Render's `PORT`.
+   - **Health Check Path**: `/`
+   - **Branch**: your current release branch (e.g. `release/#07`)
 4. Click **Create Web Service**
 
 ### On every new release
@@ -163,6 +174,9 @@ Go to Render → your web service → **Environment** tab and add:
 | `MAIL_SERVER` | SMTP server (e.g. smtp.gmail.com) |
 | `FRONTEND_URL` | Public URL of the adoptant web app (e.g. `https://your-site.netlify.app`). Used in email links. Defaults to `http://localhost:5173` locally. |
 | `PORTAL_BASE_URL` | Base URL of the adoption portal. Defaults to `http://localhost:5173`. |
+| `ENVIRONMENT` | `production` on Render (set in `render.yaml`), `local` by default. Tags telemetry. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Optional. Grafana Cloud OTLP endpoint; telemetry is off when empty. See [TELEMETRY.md](TELEMETRY.md). |
+| `OTEL_EXPORTER_OTLP_HEADERS` | Optional. Grafana Cloud auth header (`Authorization=Basic%20...`). |
 
 `backend/.env.example` lists every variable with placeholder values.
 
@@ -254,3 +268,4 @@ adb install build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 - [ ] If models changed: make sure an Alembic migration is included (CI's `alembic check` enforces this); it is applied automatically on deploy
 - [ ] Verify `/` and `/docs` are responding after deploy
 - [ ] Build new APK with `flutter build apk --split-per-abi`
+- [ ] After the release pull request is merged into `main`, merge `main` back into `dev` (see Branching Strategy)

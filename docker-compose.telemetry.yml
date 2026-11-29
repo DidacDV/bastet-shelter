@@ -1,0 +1,18 @@
+# Optional local telemetry stack. Use together with the main file:
+#   docker compose -f docker-compose.yml -f docker-compose.telemetry.yml up -d --build
+# Grafana: http://localhost:3000 (see TELEMETRY.md)
+
+services:
+  otel-lgtm:
+    image: grafana/otel-lgtm:0.41.2
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+      - "${OTLP_HTTP_PORT:-4318}:4318"
+
+  backend:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+      OTEL_EXPORTER_OTLP_HEADERS: ""
+    depends_on:
+      otel-lgtm:
+        condition: service_started

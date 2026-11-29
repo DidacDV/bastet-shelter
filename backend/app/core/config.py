@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     MAIL_SERVER: str
     FRONTEND_URL: str = "http://localhost:5173"
     PORTAL_BASE_URL: str = "http://localhost:5173"
+    ENVIRONMENT: str = "local"
+
+    # Telemetry is off unless an OTLP endpoint is configured (see TELEMETRY.md).
+    OTEL_EXPORTER_OTLP_ENDPOINT: str = ""
+    OTEL_EXPORTER_OTLP_HEADERS: str = ""
+    OTEL_SERVICE_NAME: str = "bastet-backend"
 
     model_config = SettingsConfigDict(env_file=".env")
 

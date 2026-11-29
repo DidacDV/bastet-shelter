@@ -101,7 +101,7 @@ Nothing extra to deploy on Render. This works with both the current native Pytho
 3. Generate a token. The page shows the values to copy:
    - `OTEL_EXPORTER_OTLP_ENDPOINT`, like `https://otlp-gateway-prod-eu-west-2.grafana.net/otlp`
    - `OTEL_EXPORTER_OTLP_HEADERS`, like `Authorization=Basic%20<base64 instance-id:token>` (a plain space after `Basic` also works)
-4. In Render → `bastet-backend` → **Environment**, set those two variables. `ENVIRONMENT=production` is already defined in `backend/render.yaml`.
+4. In Render → `bastet-backend` → **Environment**, set those two variables plus `ENVIRONMENT=production`. Render doesn't apply `backend/render.yaml` to this service, so without it production data is tagged `local`.
 5. Redeploy and check the Render logs for `Telemetry enabled | endpoint=otlp-gateway-...`.
 6. In Grafana Cloud → **Explore** (or **Application Observability**, which builds RED dashboards from the traces automatically), select `service_name="bastet-backend"`.
 

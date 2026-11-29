@@ -1,6 +1,6 @@
 # Task: Deploy the backend to Render as a Docker image
 
-**Status: repo changes done in `release/#07`** (`render.yaml`, `DEPLOYMENT.md`, `Procfile` removed). What's left is switching the service in the Render dashboard (step 3) and the "Verify on Render" checklist. This file is a self-contained brief for whoever picks the task up (a person or an AI assistant). Read it fully before changing anything.
+**Status: done in `release/#07`.** The service runs from the Docker image (Python 3.12, port from Render's `PORT`). The service is not Blueprint-managed, so the runtime was switched in the dashboard (step 3) and env vars are set there, not through `render.yaml`. The rest of this file is kept as a record and for rollback.
 
 ## Goal
 

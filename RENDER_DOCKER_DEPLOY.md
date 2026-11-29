@@ -1,6 +1,6 @@
 # Task: Deploy the backend to Render as a Docker image
 
-**Status: pending.** This file is a self-contained brief for whoever picks the task up (a person or an AI assistant). Read it fully before changing anything.
+**Status: done in `release/#07`.** The service runs from the Docker image (Python 3.12, port from Render's `PORT`). The service is not Blueprint-managed, so the runtime was switched in the dashboard (step 3) and env vars are set there, not through `render.yaml`. The rest of this file is kept as a record and for rollback.
 
 ## Goal
 
@@ -12,7 +12,7 @@ Switch the Render web service `bastet-backend` from Render's native Python runti
 
 | Piece | Where | Notes |
 |---|---|---|
-| Render config | `backend/render.yaml` | `runtime: python`, `buildCommand: pip install -r requirements.txt`, `startCommand: bash scripts/render_start.sh`, env vars, `bastet-db` link |
+| Render config | `backend/render.yaml` | `runtime: docker`, `rootDir: backend`, `dockerfilePath: ./Dockerfile`, `healthCheckPath: /`, env vars, `bastet-db` link. Before `release/#07` it was `runtime: python` with `buildCommand: pip install -r requirements.txt` and `startCommand: bash scripts/render_start.sh` |
 | Start script | `backend/scripts/render_start.sh` | Bootstraps `alembic_version` on legacy DBs, runs `alembic upgrade head`, then `exec uvicorn ... --port "$PORT"`. Requires `PORT` to be set. Must keep LF line endings (enforced by `.gitattributes`). |
 | Image | `backend/Dockerfile` | `python:3.12-slim`, runs as non-root user `bastet`, `ENV PORT=8000`, `CMD ["bash", "scripts/render_start.sh"]` |
 | Build context exclusions | `backend/.dockerignore` | Excludes `.env`, `.venv`, `*.db`, caches |
@@ -20,8 +20,6 @@ Switch the Render web service `bastet-backend` from Render's native Python runti
 | CI | `.github/workflows/backend-ci.yml` | Tests against Postgres, `alembic check`, and a `docker build` of `backend/` |
 | Docs | `DEPLOYMENT.md` | Release process, env var table, local Docker usage |
 | Telemetry | `backend/app/core/telemetry.py`, `TELEMETRY.md` | OpenTelemetry → Grafana Cloud free tier over OTLP/HTTP. Enabled only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. No extra Render service. |
-| Legacy | `backend/Procfile` | Not used by Render (it uses `render.yaml` / dashboard settings); runs Uvicorn without migrations |
-
 Render deploys from the **current release branch** (`release/#N`), not `main`. See "Branching Strategy" in `DEPLOYMENT.md`.
 
 Python version: the image pins 3.12 (same as CI). The native Render runtime may currently use a different default version, so this switch can also change the Python version in production. That is intended, but keep it in mind if something behaves differently.
@@ -79,8 +77,8 @@ Or use the full stack: `docker compose up -d --build` and check `http://localhos
 - [ ] Logging in from the web app and the mobile app works against the existing data (proves the same `bastet-db` is connected)
 - [ ] An image upload works (Cloudinary env vars present) and an email-triggering flow works (mail env vars present)
 - [ ] If telemetry is configured: deploy log shows `Telemetry enabled | endpoint=otlp-gateway-...`, and in Grafana Cloud `{service_name="bastet-backend", deployment_environment="production"}` shows `Bastet backend started` from the new deploy plus a `Login succeeded` after logging in
-- [ ] `DEPLOYMENT.md`: section 1 says Runtime **Docker** and no longer lists the build/start commands; release checklist updated
-- [ ] `backend/Procfile` deleted if nothing else uses it
+- [x] `DEPLOYMENT.md`: section 1 says Runtime **Docker** and no longer lists the build/start commands
+- [x] `backend/Procfile` deleted (it ran Uvicorn without migrations and nothing used it)
 
 ## Rollback
 

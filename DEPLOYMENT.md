@@ -2,7 +2,7 @@
 
 This document covers how to run the backend locally with Docker, deploy it to Render, link it to the PostgreSQL database, and build the Flutter APK for testing.
 
-> Moving the Render deploy itself to the Docker image is a pending task, documented in [RENDER_DOCKER_DEPLOY.md](RENDER_DOCKER_DEPLOY.md).
+> Render runs the same Docker image as local and CI since `release/#07`. How the switch was done, and how to roll it back, is in [RENDER_DOCKER_DEPLOY.md](RENDER_DOCKER_DEPLOY.md).
 
 ---
 
@@ -100,10 +100,11 @@ The schema is owned by **Alembic only**. The app no longer calls `Base.metadata.
    - **Name**: `bastet-backend`
    - **Region**: same region as your database (important)
    - **Root Directory**: `backend`
-   - **Runtime**: Python
-   - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `bash scripts/render_start.sh` (applies migrations, then starts Uvicorn)
-   - **Branch**: your current release branch (e.g. `release/#06`)
+   - **Runtime**: Docker
+   - **Dockerfile Path**: `./Dockerfile`
+   - **Docker Command**: leave empty. The image runs `scripts/render_start.sh`, which applies migrations and then starts Uvicorn on Render's `PORT`.
+   - **Health Check Path**: `/`
+   - **Branch**: your current release branch (e.g. `release/#07`)
 4. Click **Create Web Service**
 
 ### On every new release
@@ -144,19 +145,19 @@ If you need to start from a clean database:
    ```
 3. Redeploy the backend — `alembic upgrade head` in the start script recreates all tables
 
-> The `DATABASE_URL` env var is linked automatically via `render.yaml` — you do not need to set it manually.
+> If you create a new database instead, update `DATABASE_URL` on the web service with its **Internal Database URL** (see section 4).
 
 ---
 
 ## 3. Environment Variables
 
-The backend reads all secrets from environment variables. These must be set manually in Render for any variable marked `sync: false` in `render.yaml`.
+The backend reads all secrets from environment variables. The Render service is not managed by a Blueprint, so Render does not apply `backend/render.yaml`: every variable below has to be set by hand in the dashboard, including the ones `render.yaml` gives a value. Keep `render.yaml` updated anyway as the record of what the service needs.
 
 Go to Render → your web service → **Environment** tab and add:
 
 | Variable | Description |
 |---|---|
-| `DATABASE_URL` | Auto-linked from the Render PostgreSQL service |
+| `DATABASE_URL` | **Internal Database URL** of `bastet-db`, copied from the database page |
 | `GEOAPI_KEY` | API key for the geo service |
 | `ADMIN_AUTH_SECRET` | Secret for SQLAdmin authentication |
 | `ADMIN_USERNAME` | SQLAdmin login username |
@@ -173,7 +174,7 @@ Go to Render → your web service → **Environment** tab and add:
 | `MAIL_SERVER` | SMTP server (e.g. smtp.gmail.com) |
 | `FRONTEND_URL` | Public URL of the adoptant web app (e.g. `https://your-site.netlify.app`). Used in email links. Defaults to `http://localhost:5173` locally. |
 | `PORTAL_BASE_URL` | Base URL of the adoption portal. Defaults to `http://localhost:5173`. |
-| `ENVIRONMENT` | `production` on Render (set in `render.yaml`), `local` by default. Tags telemetry. |
+| `ENVIRONMENT` | Set to `production` on Render; defaults to `local`. Tags telemetry, so without it production data shows up in Grafana as `local`. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Optional. Grafana Cloud OTLP endpoint; telemetry is off when empty. See [TELEMETRY.md](TELEMETRY.md). |
 | `OTEL_EXPORTER_OTLP_HEADERS` | Optional. Grafana Cloud auth header (`Authorization=Basic%20...`). |
 
@@ -185,17 +186,11 @@ Go to Render → your web service → **Environment** tab and add:
 
 ## 4. Linking the Web Service to the Database
 
-The link is handled via `render.yaml`:
+1. Open `bastet-db` in the Render dashboard and copy the **Internal Database URL**
+2. Web service → **Environment** → set `DATABASE_URL` to that value
+3. Redeploy. The start script runs `alembic upgrade head`, which creates every table on an empty database
 
-```yaml
-envVars:
-  - key: DATABASE_URL
-    fromDatabase:
-      name: bastet-db
-      property: connectionString
-```
-
-This tells Render to inject the internal database connection string automatically. No manual copy-paste needed as long as both services use the same name (`bastet-db`) and are in the same Render project.
+The internal URL only works when the database and the web service are in the same region. `render.yaml` describes the same link with `fromDatabase`, but it only takes effect if the service is ever moved to a Blueprint.
 
 ---
 
